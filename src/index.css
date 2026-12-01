@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-forest: #174D38;
+  --color-sage: #78A88B;
+  --color-bg: #FFFFFF;
+  --color-surface: #F5F7F5;
+  --color-ink: #242B27;
+  --color-muted: #6B756F;
+  --color-border: #E3E8E4;
+  --color-status-ok: #1F7A4D;
+  --color-status-warn: #B7791F;
+  --color-status-err: #B42318;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    font-family: Inter, Manrope, 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  [lang='hi'] {
+    line-height: 1.6;
+  }
+
+  [lang='hi'] body,
+  [lang='hi'] p,
+  [lang='hi'] span,
+  [lang='hi'] button {
+    line-height: 1.6;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-sage);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Status chip tinted backgrounds (6-8% opacity) */
+.bg-status-ok-tint {
+  background-color: rgba(31, 122, 77, 0.08);
+}
+
+.bg-status-warn-tint {
+  background-color: rgba(183, 121, 31, 0.08);
+}
+
+.bg-status-err-tint {
+  background-color: rgba(180, 35, 24, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only-full {
+    max-width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}
