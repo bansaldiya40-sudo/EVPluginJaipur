@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, Search, SearchX, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Navigation, Search, SearchX, X } from 'lucide-react';
 import { useAppContext } from '../state/AppContext';
 import {
   selectFilteredStations,
   selectRecommendedStation,
   selectStationById,
 } from '../state/selectors';
+import { buildGoogleMapsDirectionsUrl } from '../logic/distanceEta';
 import { connectivityService } from '../services/connectivityService';
 import { useT } from '../i18n/useT';
 import { TopBar } from '../components/TopBar';
@@ -26,12 +27,17 @@ export const HomeScreen: React.FC = () => {
   const [retrying, setRetrying] = useState(false);
   const [acknowledgedOffline, setAcknowledgedOffline] = useState(false);
   const [dragStartY, setDragStartY] = useState<number | null>(null);
+  const [recenterTrigger, setRecenterTrigger] = useState(0);
+  const [locating, setLocating] = useState(false);
+  const [locationNotice, setLocationNotice] = useState<string | null>(null);
 
   const filteredStations = selectFilteredStations(state);
   const recommendation = selectRecommendedStation(filteredStations);
 
   const activePinStation =
-    selectStationById(state.selectedStationId) ?? recommendation?.station ?? filteredStations[0];
+    selectStationById(state.selectedStationId, state.userLocation) ??
+    recommendation?.station ??
+    filteredStations[0];
   const isShowingBestRec =
     recommendation && activePinStation && activePinStation.id === recommendation.station.id;
 
@@ -64,9 +70,34 @@ export const HomeScreen: React.FC = () => {
     }
   };
 
-  const handleRecenter = () => {
-    const bestId = recommendation?.station.id ?? 'S1';
-    dispatch({ type: 'SELECT_STATION', stationId: bestId });
+  const handleRequestLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationNotice(t.home.locationUnsupported);
+      setRecenterTrigger((n) => n + 1);
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        dispatch({
+          type: 'SET_USER_LOCATION',
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          label: 'Your current location',
+          labelHi: 'आपका वर्तमान स्थान',
+          isLiveGps: true,
+        });
+        setLocationNotice(t.home.locationUpdated);
+        setRecenterTrigger((n) => n + 1);
+      },
+      () => {
+        setLocating(false);
+        setLocationNotice(t.home.locationDenied);
+        setRecenterTrigger((n) => n + 1);
+      },
+      { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 },
+    );
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -115,10 +146,16 @@ export const HomeScreen: React.FC = () => {
         <MapView
           stations={filteredStations}
           selectedStationId={state.selectedStationId}
+          userLocation={state.userLocation}
+          network={state.network}
           batteryPercent={state.vehicle.batteryPercent}
           rangeKm={state.vehicle.rangeKm}
+          recenterTrigger={recenterTrigger}
+          locating={locating}
+          locationNotice={locationNotice}
           onSelectStation={(id) => dispatch({ type: 'SELECT_STATION', stationId: id })}
-          onRecenter={handleRecenter}
+          onRequestLocation={handleRequestLocation}
+          onClearLocationNotice={() => setLocationNotice(null)}
         />
 
         {/* Floating search bar (white, 12px radius, 1px border) */}
@@ -234,13 +271,37 @@ export const HomeScreen: React.FC = () => {
                       </p>
                     </div>
 
-                    <Button
-                      variant="primary"
-                      fullWidth
-                      onClick={() => handleOpenStation(featuredStation.id)}
-                    >
-                      {t.home.viewStation}
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 min-w-0">
+                        <Button
+                          variant="primary"
+                          fullWidth
+                          onClick={() => handleOpenStation(featuredStation.id)}
+                        >
+                          {t.home.viewStation}
+                        </Button>
+                      </div>
+                      <a
+                        href={buildGoogleMapsDirectionsUrl({
+                          destLat: featuredStation.lat,
+                          destLng: featuredStation.lng,
+                          originLat: state.userLocation.isLiveGps
+                            ? state.userLocation.lat
+                            : undefined,
+                          originLng: state.userLocation.isLiveGps
+                            ? state.userLocation.lng
+                            : undefined,
+                        })}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={t.home.getDirections}
+                        title={t.home.getDirections}
+                        className="inline-flex items-center justify-center gap-1.5 min-h-[48px] px-3.5 rounded-control border border-border bg-bg text-caption font-medium text-ink hover:bg-surface shrink-0"
+                      >
+                        <Navigation className="w-4 h-4 text-forest" strokeWidth={1.5} aria-hidden="true" />
+                        <span>{t.home.getDirections}</span>
+                      </a>
+                    </div>
                   </div>
                 )}
 

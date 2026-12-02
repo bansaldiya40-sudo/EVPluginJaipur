@@ -12,6 +12,7 @@ import { JAIPUR_TARIFF } from '../data/tariffs';
 import { estimateSession } from '../logic/estimateCost';
 import { predictAvailability } from '../logic/predictAvailability';
 import { adjustedChargeTime } from '../logic/adjustedChargeTime';
+import { buildGoogleMapsDirectionsUrl } from '../logic/distanceEta';
 import { availabilityService } from '../services/availabilityService';
 import { stationService } from '../services/stationService';
 import { Charger } from '../state/types';
@@ -38,7 +39,9 @@ export const StationDetailScreen: React.FC = () => {
   const { state, dispatch, navigateTo } = useAppContext();
   const { t, fmt, lang } = useT();
 
-  const station = selectStationById(state.selectedStationId ?? 'S1') ?? selectStationById('S1')!;
+  const station =
+    selectStationById(state.selectedStationId ?? 'S1', state.userLocation) ??
+    selectStationById('S1', state.userLocation)!;
   const chargers = selectChargersForStation(station.id);
   const selectedCharger = selectChargerById(state.selectedChargerId);
 
@@ -81,7 +84,7 @@ export const StationDetailScreen: React.FC = () => {
   const stationName = lang === 'hi' ? station.nameHi : station.name;
   const stationLocality = lang === 'hi' ? station.localityHi : station.locality;
 
-  const alternatives = selectAlternativeStations(station.id, 2);
+  const alternatives = selectAlternativeStations(station.id, 2, state.userLocation);
   const isOutOfService = station.status === 'out_of_service';
   const isNotified = state.notifiedStationIds.includes(station.id);
 
@@ -323,9 +326,10 @@ export const StationDetailScreen: React.FC = () => {
               return <div key={idx} className={`h-2 rounded-control ${segColor}`} />;
             })}
           </div>
-          <p className="text-caption text-muted">
-            {fmt(t.time.updatedMinAgo, { min: displayedUpdatedMin })}
-          </p>
+          <div className="flex items-center justify-between gap-2 text-caption text-muted">
+            <span>{fmt(t.time.updatedMinAgo, { min: displayedUpdatedMin })}</span>
+            <span>{t.home.simulatedAvailabilityNote}</span>
+          </div>
         </Card>
 
         {/* Visible block 2: Charger list with one selected */}
@@ -538,6 +542,7 @@ export const StationDetailScreen: React.FC = () => {
           <p className="text-body text-ink">
             {stationLocality} ·{' '}
             {fmt(t.station.directionsBody, {
+              origin: lang === 'hi' ? state.userLocation.labelHi : state.userLocation.label,
               km: station.distanceKm,
               eta: station.etaMin,
             })}
@@ -545,9 +550,21 @@ export const StationDetailScreen: React.FC = () => {
           {mapsOpened && (
             <p className="text-caption font-medium text-forest">{t.station.mapsOpened}</p>
           )}
-          <Button variant="primary" fullWidth onClick={() => setMapsOpened(true)}>
-            {t.station.openInMaps}
-          </Button>
+          <a
+            href={buildGoogleMapsDirectionsUrl({
+              destLat: station.lat,
+              destLng: station.lng,
+              originLat: state.userLocation.isLiveGps ? state.userLocation.lat : undefined,
+              originLng: state.userLocation.isLiveGps ? state.userLocation.lng : undefined,
+            })}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setMapsOpened(true)}
+            className="inline-flex items-center justify-center gap-2 w-full min-h-[48px] px-4 py-2.5 rounded-control bg-forest text-white border border-forest text-body font-medium hover:opacity-95"
+          >
+            <Navigation className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+            <span>{t.station.openInMaps}</span>
+          </a>
         </div>
       </BottomSheet>
 

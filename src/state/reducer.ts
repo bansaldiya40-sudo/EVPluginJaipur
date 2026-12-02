@@ -86,6 +86,14 @@ export function createInitialState(): AppState {
 export type AppAction =
   | { type: 'SET_LANGUAGE'; language: Language }
   | { type: 'SET_NETWORK'; network: NetworkStatus }
+  | {
+      type: 'SET_USER_LOCATION';
+      lat: number;
+      lng: number;
+      label: string;
+      labelHi: string;
+      isLiveGps: boolean;
+    }
   | { type: 'NAVIGATE'; route: Screen; stationId?: string | null; countTap?: boolean }
   | { type: 'SET_STATIONS_LOADING'; loading: boolean }
   | { type: 'SET_STATION_DETAIL_LOADING'; loading: boolean }
@@ -189,6 +197,18 @@ export function appReducer(state: AppState, action: AppAction): AppState {
 
     case 'SET_NETWORK':
       return { ...state, network: action.network };
+
+    case 'SET_USER_LOCATION':
+      return {
+        ...state,
+        userLocation: {
+          lat: action.lat,
+          lng: action.lng,
+          label: action.label,
+          labelHi: action.labelHi,
+          isLiveGps: action.isLiveGps,
+        },
+      };
 
     case 'NAVIGATE': {
       const nextTap = action.countTap ? state.tapCount + 1 : state.tapCount;

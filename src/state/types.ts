@@ -187,7 +187,7 @@ export interface AppState {
   language: Language;
   network: NetworkStatus;
   route: Screen;
-  userLocation: { lat: number; lng: number; label: string; labelHi: string };
+  userLocation: { lat: number; lng: number; label: string; labelHi: string; isLiveGps?: boolean };
   vehicle: VehicleProfile;
   filters: FiltersState;
   selectedStationId: string | null;

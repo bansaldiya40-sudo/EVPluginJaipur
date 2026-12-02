@@ -20,6 +20,12 @@ npm run dev
 
 Open the local Vite URL (typically `http://localhost:5173`) in your browser.
 
+### Google Maps Setup (Optional)
+
+1. Copy `.env.example` to `.env.local` and set `VITE_GOOGLE_MAPS_API_KEY` to a **browser-restricted** (HTTP referrer-restricted) Google Maps JavaScript API key.
+2. Never commit `.env` or `.env.local` (both are ignored in `.gitignore`).
+3. If `VITE_GOOGLE_MAPS_API_KEY` is omitted, invalid, or offline, the app gracefully renders the stylized Jaipur schematic fallback map.
+
 ### Verification Commands
 
 ```bash

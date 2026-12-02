@@ -7,6 +7,11 @@ import { predictAvailability } from '../predictAvailability';
 import { adjustedChargeTime } from '../adjustedChargeTime';
 import { recommendStation, rankStations } from '../recommendStation';
 import { estimateSession, computeEffectiveKW } from '../estimateCost';
+import {
+  buildGoogleMapsDirectionsUrl,
+  estimateTravelMinutes,
+  haversineKm,
+} from '../distanceEta';
 
 describe('predictAvailability', () => {
   it('returns ~72% likelyAvailable for S1 during evening hub window', () => {
@@ -89,5 +94,33 @@ describe('estimateCost & taper curve', () => {
     expect(computeEffectiveKW(60, 50, 50)).toBe(50);
     expect(computeEffectiveKW(60, 50, 60)).toBe(50);
     expect(computeEffectiveKW(60, 50, 80)).toBeCloseTo(20, 1);
+  });
+});
+
+describe('distanceEta & Google Maps directions URL', () => {
+  it('computes Jaipur distance and travel time between MI Road and C-Scheme Hub', () => {
+    const km = haversineKm(26.898, 75.792, 26.9065, 75.8012);
+    expect(km).toBeGreaterThan(1.0);
+    expect(km).toBeLessThan(3.0);
+    const eta = estimateTravelMinutes(km);
+    expect(eta).toBeGreaterThanOrEqual(4);
+  });
+
+  it('builds Google Maps directions URL with optional origin', () => {
+    const urlNoOrigin = buildGoogleMapsDirectionsUrl({
+      destLat: 26.9065,
+      destLng: 75.8012,
+    });
+    expect(urlNoOrigin).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=26.9065,75.8012&travelmode=driving',
+    );
+
+    const urlWithOrigin = buildGoogleMapsDirectionsUrl({
+      destLat: 26.9065,
+      destLng: 75.8012,
+      originLat: 26.898,
+      originLng: 75.792,
+    });
+    expect(urlWithOrigin).toContain('&origin=26.898,75.792');
   });
 });
